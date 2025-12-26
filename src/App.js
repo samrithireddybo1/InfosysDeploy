@@ -1,127 +1,67 @@
-import React, { useState, useEffect } from "react";
-import {
-  HashRouter as Router,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useState } from "react";
 
-// Pages
 import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ProductsPage from "./pages/farmer-dashboard/ProductsPage";
-import AddProductPage from "./pages/farmer-dashboard/AddProductPage";
-import DistributorDashboard from "./pages/DistributorDashboard";
-import RetailerDashboard from "./pages/RetailerDashboard";
-import CustomerDashboard from "./pages/CustomerDashboard";
-import AdminDashboard from "./pages/AdminDashboard";
-import ProductDetail from "./pages/ProductDetail";
-import Unauthorized from "./pages/Unauthorized";
-import EditProductPage from "./pages/farmer-dashboard/EditProductPage";
-import PrivateRoute from "./components/PrivateRoute";
+
+/* Farmer Pages */
+import Dashboard from "./pages/Farmer/Dashboard";
+import Addcrop from "./pages/Farmer/Addcrop";
+import Mycrops from "./pages/Farmer/Mycrops";
+import Orders from "./pages/Farmer/Orders";
+import Alerts from "./pages/Farmer/Alerts";
+import Analytics from "./pages/Farmer/Analytics";
+
+/* Customer Pages */
+import Products from "./pages/Customer/Products";
+import MyOrders from "./pages/Customer/MyOrders";
+import Profile from "./pages/Customer/Profile";
+import Cart from "./pages/Customer/Cart";
 
 function App() {
-  const [products, setProducts] = useState([]);
-  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    !!localStorage.getItem("token")
+  );
 
-  useEffect(() => {
-    const userData = JSON.parse(localStorage.getItem("user") || "null");
-    setUser(userData);
-
-    const storedProducts = JSON.parse(localStorage.getItem("products") || "[]");
-    setProducts(storedProducts);
-  }, []);
-
-  const addProduct = (newProduct) => {
-    const updatedProducts = [...products, newProduct];
-    setProducts(updatedProducts);
-    localStorage.setItem("products", JSON.stringify(updatedProducts));
-  };
-
-  const deleteProduct = (productId) => {
-    const updatedProducts = products.filter(
-      (product) => product.id !== productId
-    );
-    setProducts(updatedProducts);
-    localStorage.setItem("products", JSON.stringify(updatedProducts));
-  };
+  const role = localStorage.getItem("role"); // "farmer" | "customer"
 
   return (
-    <Router>
+    <BrowserRouter>
       <Routes>
-        {/* Default Route → Redirect to Login */}
+        {/* Default */}
         <Route path="/" element={<Navigate to="/login" />} />
 
-        {/* Public Routes */}
-        <Route path="/login" element={<Login setUser={setUser} />} />
-        <Route path="/register" element={<Register setUser={setUser} />} />
-        <Route path="/product/:id" element={<ProductDetail />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
+        {/* Login */}
         <Route
-          path="/edit-product/:id"
-          element={
-            <EditProductPage products={products} setProducts={setProducts} />
-          }
+          path="/login"
+          element={<Login setIsAuthenticated={setIsAuthenticated} />}
         />
 
-        {/* Protected Routes */}
-        <Route
-          path="/farmer-dashboard"
-          element={
-            <PrivateRoute allowedRoles={["farmer"]}>
-              <ProductsPage
-                products={products}
-                onDeleteProduct={deleteProduct}
-              />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/add-product"
-          element={
-            <PrivateRoute allowedRoles={["farmer"]}>
-              <AddProductPage addProduct={addProduct} />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/distributor-dashboard"
-          element={
-            <PrivateRoute allowedRoles={["distributor"]}>
-              <DistributorDashboard />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/retailer-dashboard"
-          element={
-            <PrivateRoute allowedRoles={["retailer"]}>
-              <RetailerDashboard />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/customer-dashboard"
-          element={
-            <PrivateRoute allowedRoles={["customer"]}>
-              <CustomerDashboard />
-            </PrivateRoute>
-          }
-        />
+        {/* ================= FARMER ROUTES ================= */}
+        {isAuthenticated && role === "farmer" && (
+          <>
+            <Route path="/farmer/dashboard" element={<Dashboard />} />
+            <Route path="/farmer/add-crop" element={<Addcrop />} />
+            <Route path="/farmer/my-crops" element={<Mycrops />} />
+            <Route path="/farmer/orders" element={<Orders />} />
+            <Route path="/farmer/alerts" element={<Alerts />} />
+            <Route path="/farmer/analytics" element={<Analytics />} />
+          </>
+        )}
 
-        <Route
-          path="/admin-dashboard"
-          element={
-            <PrivateRoute user={user} allowedRoles={["admin"]}>
-              <AdminDashboard />
-            </PrivateRoute>
-          }
-        />
+        {/* ================= CUSTOMER ROUTES ================= */}
+        {isAuthenticated && role === "customer" && (
+          <>
+            <Route path="/customer/products" element={<Products />} />
+            <Route path="/customer/cart" element={<Cart />} />
+            <Route path="/customer/orders" element={<MyOrders />} />
+            <Route path="/customer/profile" element={<Profile />} />
+          </>
+        )}
 
-        {/* Catch-all route */}
+        {/* Catch all */}
         <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
-    </Router>
+    </BrowserRouter>
   );
 }
 

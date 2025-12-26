@@ -36,21 +36,26 @@ Copy code
 
 ### Frontend (React)
 
-1. Open terminal in the `frontend` folder:
+1. Open a terminal in the project root and go to the `frontend` folder:
 
 ```bash
-<<<<<<< HEAD
-
-=======
 cd frontend
->>>>>>> 8c690be (Updated UI)
-Install dependencies:
-
-"""
+# install dependencies
 npm install
-Start the development server:
-""
+# start the development server
 npm start
+```
+
+2. Environment variables (frontend)
+
+Create a `.env` file in the project root (the repo already provides `.env.example`). Copy the example and add your API key:
+
+```
+REACT_APP_API_KEY=your_gemini_api_key_here
+```
+
+Restart the dev server after changing env vars. The frontend reads `process.env.REACT_APP_API_KEY` in `src/api/geminiApi.js`.
+
 Open http://localhost:3000 in your browser.
 
 Backend (Spring Boot / Eclipse)

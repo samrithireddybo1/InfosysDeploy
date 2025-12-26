@@ -173,5 +173,34 @@ public class UserController {
         userRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("message", "User deleted successfully!"));
     }
+    @GetMapping("/me")
+    public ResponseEntity<?> getProfile(
+            @RequestHeader("Authorization") String authHeader
+    ) {
+        String token = authHeader.replace("Bearer ", "");
+        String email = jwtUtil.extractUsername(token);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return ResponseEntity.ok(user);
+    }
+    @PutMapping("/me")
+    public ResponseEntity<?> updateProfile(
+            @RequestBody User updatedUser,
+            @RequestHeader("Authorization") String authHeader
+    ) {
+        String token = authHeader.replace("Bearer ", "");
+        String email = jwtUtil.extractUsername(token);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPhone(updatedUser.getPhone());
+        user.setAddress(updatedUser.getAddress());
+
+        userRepository.save(user);
+        return ResponseEntity.ok(user);
+    }
 
 }

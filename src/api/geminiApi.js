@@ -1,10 +1,17 @@
 // Contains functions to handle file conversion and call the Gemini API.
 
-const API_KEY = process.env.REACT_APP_API_KEY; // Canvas provides this at runtime
-const IMAGE_ANALYSIS_MODEL = "gemini-2.5-flash-preview-05-20";
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_ANALYSIS_MODEL}:generateContent?key=${API_KEY}`;
+// The API key should be set via an environment variable named `REACT_APP_API_KEY`.
 
-/**
+// const API_KEY = process.env.REACT_APP_API_KEY; 
+const API_KEY='AIzaSyAzJdwiLfkTGXazhYKDZPbW6mLlvfMhbgE';
+
+if (!API_KEY) {
+    console.warn('REACT_APP_API_KEY not set. Set it in a local .env or environment — Gemini API calls will fail without it.');
+}
+const IMAGE_ANALYSIS_MODEL = "gemini-2.5-flash";
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_ANALYSIS_MODEL}:generateContent?key=${API_KEY}`; 
+
+/**111
  * Converts a File object to a Base64 string for API submission.
  * @param {File} file - The image file selected by the user.
  * @returns {Promise<string>} Base64 data string (without the MIME prefix).

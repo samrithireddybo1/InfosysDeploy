@@ -1,6 +1,7 @@
 package com.farmxchain.model;
 
 import jakarta.persistence.*;
+import java.util.List;
 
 @Entity
 public class Product {
@@ -9,48 +10,45 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String cropType;
-    private String soilType;
-    private String pesticides;
+    private String name;          // Crop name
+    private String type;          // Vegetable, Fruit, etc
     private String harvestDate;
-    private Double latitude;
-    private Double longitude;
-    private String imageUrl;
 
-    // Optional: link to farmer
+    private int quantity;
+    private double price;
+    private double discount;
+    private String farmName;
+    private String farmLocation;
+    private double farmRating; // eg: 4.5
+    private String aiQuality;  // EXCELLENT / GOOD / AVERAGE
+
+    private String sellTo;        // customer / distributor
+
     private Long farmerId;
 
-    // Getters and Setters
+    @ElementCollection
+    private List<String> imageUrls;
+
+    // ---------- Getters & Setters ----------
+
     public Long getId() {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public String getName() {
+        return name;
     }
 
-    public String getCropType() {
-        return cropType;
+    public void setName(String name) {
+        this.name = name;
     }
 
-    public void setCropType(String cropType) {
-        this.cropType = cropType;
+    public String getType() {
+        return type;
     }
 
-    public String getSoilType() {
-        return soilType;
-    }
-
-    public void setSoilType(String soilType) {
-        this.soilType = soilType;
-    }
-
-    public String getPesticides() {
-        return pesticides;
-    }
-
-    public void setPesticides(String pesticides) {
-        this.pesticides = pesticides;
+    public void setType(String type) {
+        this.type = type;
     }
 
     public String getHarvestDate() {
@@ -61,28 +59,36 @@ public class Product {
         this.harvestDate = harvestDate;
     }
 
-    public Double getLatitude() {
-        return latitude;
+    public int getQuantity() {
+        return quantity;
     }
 
-    public void setLatitude(Double latitude) {
-        this.latitude = latitude;
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
     }
 
-    public Double getLongitude() {
-        return longitude;
+    public double getPrice() {
+        return price;
     }
 
-    public void setLongitude(Double longitude) {
-        this.longitude = longitude;
+    public void setPrice(double price) {
+        this.price = price;
     }
 
-    public String getImageUrl() {
-        return imageUrl;
+    public double getDiscount() {
+        return discount;
     }
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
+    public void setDiscount(double discount) {
+        this.discount = discount;
+    }
+
+    public String getSellTo() {
+        return sellTo;
+    }
+
+    public void setSellTo(String sellTo) {
+        this.sellTo = sellTo;
     }
 
     public Long getFarmerId() {
@@ -91,5 +97,13 @@ public class Product {
 
     public void setFarmerId(Long farmerId) {
         this.farmerId = farmerId;
+    }
+
+    public List<String> getImageUrls() {
+        return imageUrls;
+    }
+
+    public void setImageUrls(List<String> imageUrls) {
+        this.imageUrls = imageUrls;
     }
 }

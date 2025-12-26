@@ -1,9 +1,13 @@
 package com.farmxchain.controller;
 
 import com.farmxchain.model.Product;
-import com.farmxchain.service.ProductService;
-import com.farmxchain.service.ImageUploadService;
+import com.farmxchain.model.User;
+import com.farmxchain.repository.UserRepository;
 import com.farmxchain.security.JwtUtil;
+import com.farmxchain.service.ImageUploadService;
+import com.farmxchain.service.ProductService;
+import jakarta.annotation.PostConstruct;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,50 +30,78 @@ public class ProductController {
     @Autowired
     private JwtUtil jwtUtil;
 
-    @GetMapping("/all")
-    public List<Product> getAllProducts() {
-        return productService.getAllProducts();
+    @Autowired
+    private UserRepository userRepository;
+
+    // ✅ GET: Logged-in farmer products
+//    @GetMapping("/my")
+//    public List<Product> getMyProducts(
+//            @RequestHeader( value="Authorization" , required=false) String authHeader
+//    ) {
+//        System.out.println("AUTH HEADER = " + authHeader);
+//
+//        if (!authHeader.startsWith("Bearer ")) {
+//            throw new RuntimeException("Invalid Authorization header");
+//        }
+//
+//        String token = authHeader.substring(7);
+//        System.out.println("TOKEN = " + token);
+//
+//        String email = jwtUtil.extractUsername(token);
+//        System.out.println("EMAIL = " + email);
+//
+//        User farmer = userRepository.findByEmail(email)
+//                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+//
+//        return productService.getProductsByFarmer(farmer.getId());
+//    }
+    @GetMapping("/my")
+    public List<Product> getMyProducts() {
+        return productService.getAllProducts(); // TEMP
+    }
+    @GetMapping("/{id}")
+    public Product getProductById(@PathVariable Long id) {
+        return productService.getProductById(id);
     }
 
-    @GetMapping("/farmer/{farmerId}")
-    public List<Product> getProductsByFarmer(@PathVariable Long farmerId) {
-        return productService.getProductsByFarmer(farmerId);
+    // ✅ POST: Add product (multiple images)
+    @PostConstruct
+    public void init() {
+    	System.out.println("✅ ProductController loaded");
     }
-
     @PostMapping("/add")
     public ResponseEntity<Product> addProduct(
-            @RequestParam("image") MultipartFile image,
-            @RequestParam("cropType") String cropType,
-            @RequestParam("soilType") String soilType,
-            @RequestParam("pesticides") String pesticides,
+            @RequestParam("images") MultipartFile[] images,
+            @RequestParam("name") String name,
+            @RequestParam("type") String type,
             @RequestParam("harvestDate") String harvestDate,
-            @RequestParam("latitude") String latitude,
-            @RequestParam("longitude") String longitude,
-            @RequestHeader("Authorization") String authHeader // JWT from frontend
+            @RequestParam("quantity") int quantity,
+            @RequestParam("price") double price,
+            @RequestParam("discount") double discount,
+            @RequestParam("sellTo") String sellTo,
+            @RequestHeader("Authorization") String authHeader
     ) throws IOException {
 
-        // 1️⃣ Extract JWT token
         String token = authHeader.replace("Bearer ", "");
+        String email = jwtUtil.extractUsername(token);
 
-        // 2️⃣ Extract farmerId from JWT
-        Long farmerId = jwtUtil.extractFarmerId(token); // implement in JwtUtil
+        User farmer = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-        // 3️⃣ Upload image to Cloudinary
-        String imageUrl = imageUploadService.uploadImage(image);
+        List<String> imageUrls = imageUploadService.uploadMultiple(images);
 
-        // 4️⃣ Create product object
+
         Product product = new Product();
-        product.setCropType(cropType);
-        product.setSoilType(soilType);
-        product.setPesticides(pesticides);
+        product.setName(name);
+        product.setType(type);
         product.setHarvestDate(harvestDate);
-        product.setLatitude(Double.parseDouble(latitude));
-        product.setLongitude(Double.parseDouble(longitude));
-        product.setImageUrl(imageUrl);
-        product.setFarmerId(farmerId);
+        product.setQuantity(quantity);
+        product.setPrice(price);
+        product.setDiscount(discount);
+        product.setSellTo(sellTo);
+        product.setImageUrls(imageUrls);
+        product.setFarmerId(farmer.getId());
 
-        // 5️⃣ Save product
-        Product savedProduct = productService.addProduct(product);
-        return ResponseEntity.ok(savedProduct);
+        return ResponseEntity.ok(productService.addProduct(product));
     }
 }

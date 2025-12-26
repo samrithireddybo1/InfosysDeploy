@@ -1,6 +1,8 @@
 package com.farmxchain.security;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Component;
 
@@ -10,68 +12,52 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
-    private static final String SECRET_KEY = "mysecretkeymysecretkeymysecretkey123"; // must be >=32 chars
-    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 10; // 10 hours
-    private static final String ROLE_CLAIM = "role";
+    // 🔑 SAME secret used everywhere
+    private static final String SECRET_KEY =
+            "farmxchain_super_secret_key_which_is_very_secure_12345";
+
+    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24; // 24 hours
 
     private final Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
 
-    // Generate token with email + role
+    // ✅ Generate token
     public String generateToken(String email, String role) {
         return Jwts.builder()
-                .setSubject(email)
-                .claim(ROLE_CLAIM, role)
+                .setSubject(email) // 👈 SUBJECT = EMAIL
+                .claim("role", role)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    public Long extractFarmerId(String token) {
-        Claims claims = extractClaims(token);
-        Object idObj = claims.get("farmerId"); // assuming you store farmerId in JWT claims
-        if (idObj instanceof Integer) {
-            return ((Integer) idObj).longValue();
-        } else if (idObj instanceof Long) {
-            return (Long) idObj;
-        } else {
-            throw new IllegalArgumentException("Invalid farmerId in token");
-        }
+    // ✅ Extract email
+    public String extractUsername(String token) {
+        return extractAllClaims(token).getSubject();
     }
 
-
-    // Extract email (subject) from token
-    public String extractEmail(String token) {
-        return extractClaims(token).getSubject();
-    }
-
-    // Extract role from token
+    // ✅ Extract role
     public String extractRole(String token) {
-        return extractClaims(token).get(ROLE_CLAIM, String.class);
+        return extractAllClaims(token).get("role", String.class);
     }
 
-    // Validate token with email
-    public boolean validateToken(String token, String email) {
+    // ✅ Validate token (THIS WAS BROKEN EARLIER)
+    public boolean validateToken(String token) {
         try {
-            return (email.equals(extractEmail(token)) && !isTokenExpired(token));
-        } catch (JwtException | IllegalArgumentException e) {
-            return false; // invalid token
+            extractAllClaims(token);
+            return true;
+        } catch (Exception e) {
+            System.out.println("JWT validation error: " + e.getMessage());
+            return false;
         }
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractClaims(token).getExpiration().before(new Date());
-    }
-
-    private Claims extractClaims(String token) {
-        try {
-            return Jwts.parserBuilder()
-                       .setSigningKey(key)
-                       .build()
-                       .parseClaimsJws(token)
-                       .getBody();
-        } catch (JwtException e) {
-            throw new IllegalArgumentException("Invalid JWT token", e);
-        }
+    // 🔐 Internal helper
+    private Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
     }
 }
