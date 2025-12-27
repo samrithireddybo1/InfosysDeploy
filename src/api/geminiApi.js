@@ -1,114 +1,76 @@
-// Contains functions to handle file conversion and call the Gemini API.
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// The API key should be set via an environment variable named `REACT_APP_API_KEY`.
+const API_KEY = 'AIzaSyAFgGYgoKv7loM6pfEB3OE0tZHv30Jd7NY';
+const genAI = new GoogleGenerativeAI(API_KEY);
 
-// const API_KEY = process.env.REACT_APP_API_KEY; 
-const API_KEY='AIzaSyAzJdwiLfkTGXazhYKDZPbW6mLlvfMhbgE';
-
-if (!API_KEY) {
-    console.warn('REACT_APP_API_KEY not set. Set it in a local .env or environment — Gemini API calls will fail without it.');
-}
-const IMAGE_ANALYSIS_MODEL = "gemini-2.5-flash";
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_ANALYSIS_MODEL}:generateContent?key=${API_KEY}`; 
-
-/**111
- * Converts a File object to a Base64 string for API submission.
- * @param {File} file - The image file selected by the user.
- * @returns {Promise<string>} Base64 data string (without the MIME prefix).
- */
-export const fileToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => {
-            // Extract only the Base64 data part (remove "data:image/jpeg;base64,")
-            const base64String = reader.result.split(',')[1];
-            resolve(base64String);
-        };
-        reader.onerror = (error) => reject(error);
-    });
-};
-
-/**
- * Helper to retry the API call with exponential backoff.
- */
-async function fetchWithRetry(url, options, maxRetries = 5) {
-    for (let i = 0; i < maxRetries; i++) {
-        try {
-            const response = await fetch(url, options);
-            if (response.status !== 429) { 
-                return response;
-            }
-            // If 429 (Rate Limit), wait and retry
-            const delayTime = Math.pow(2, i) * 1000 + Math.random() * 1000;
-            await new Promise(resolve => setTimeout(resolve, delayTime));
-        } catch (error) {
-            const delayTime = Math.pow(2, i) * 1000 + Math.random() * 1000;
-            await new Promise(resolve => setTimeout(resolve, delayTime));
-        }
-    }
-    throw new Error('API call failed after maximum retries.');
+async function fileToGenerativePart(file) {
+  const base64EncodedDataPromise = new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = (e) => reject(e);
+    reader.readAsDataURL(file);
+  });
+  return {
+    inlineData: { data: await base64EncodedDataPromise, mimeType: file.type },
+  };
 }
 
-/**
- * Calls the Gemini API for image analysis, requesting structured JSON output.
- * @param {string} product - The name of the crop (e.g., "wheat").
- * @param {string} base64Data - The Base64 encoded image data.
- * @returns {Promise<Object>} The structured JSON analysis result.
- */
-export const analyzeImageWithGemini = async (product, base64Data) => {
-    const prompt = `Analyze the provided image of a ${product} for its quality. Determine its freshness (e.g., Fresh, Stale, Ripe), assign a quality grade (e.g., A, B, C, or D), and provide a brief justification. Give an estimated confidence score between 0.5 and 1.0. Respond ONLY with a JSON object following this schema.`;
-    const mimeType = "image/jpeg"; 
+export const analyzeCropImage = async (file) => {
+  console.log("DEBUG: analyzeCropImage called with file:", file.name);
+  
+  try {
+    // Stage 1: Initialize model
+    console.log("DEBUG: Initializing Gemini 1.5 Flash model...");
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
-    const payload = {
-        contents: [
-            {
-                role: "user",
-                parts: [
-                    { text: prompt },
-                    {
-                        inlineData: {
-                            mimeType: mimeType,
-                            data: base64Data
-                        }
-                    }
-                ]
-            }
-        ],
-        generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: {
-                type: "OBJECT",
-                properties: {
-                    productName: { "type": "STRING" },
-                    freshnessStatus: { "type": "STRING" },
-                    overallQuality: { "type": "STRING" },
-                    confidence: { "type": "NUMBER", "format": "float" },
-                    justification: { "type": "STRING" },
-                },
-                propertyOrdering: ["productName", "freshnessStatus", "overallQuality", "confidence", "justification"]
-            }
-        }
-    };
+    // Stage 2: Prepare image data
+    console.log("DEBUG: Converting file to base64...");
+    const imagePart = await fileToGenerativePart(file);
 
-    const options = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    };
+    const prompt = `
+      Analyze this image for a farmer. 
+      1. If it is a plant/crop, identify if it is healthy or diseased.
+      2. If diseased, identify the disease and provide specific treatment advice.
+      3. If the image is NOT a plant (e.g., a person, a document, or an animal), return "Not a Crop".
+      
+      Respond STRICTLY in JSON format like this:
+      {
+        "condition": "Name of disease or Healthy",
+        "confidence": "Percentage %",
+        "advice": "Treatment steps or care instructions"
+      }
+    `;
 
-    const response = await fetchWithRetry(API_URL, options);
-    if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`API Request Failed: ${response.status} - ${errorText.substring(0, 100)}...`);
-    }
+    // Stage 3: Make the API call
+    console.log("DEBUG: Sending request to Google Gemini API...");
+    const result = await model.generateContent([prompt, imagePart]);
     
-    const result = await response.json();
-    const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!jsonText) {
-         throw new Error("Model response was empty or malformed.");
-    }
+    console.log("DEBUG: API Response received. Awaiting response text...");
+    const response = await result.response;
+    const text = response.text();
+    console.log("DEBUG: Raw AI Response Text:", text);
+
+    // Stage 4: Parse JSON
+    const cleanJson = text.replace(/```json|```/g, "").trim();
+    const parsedData = JSON.parse(cleanJson);
+    console.log("DEBUG: Successfully parsed JSON:", parsedData);
     
-    // Attempt to parse the JSON text received from the model
-    return JSON.parse(jsonText);
+    return parsedData;
+
+  } catch (error) {
+    // Specific Error Catching
+    console.error("CRITICAL ERROR in Gemini API call:");
+    console.error("Error Name:", error.name);
+    console.error("Error Message:", error.message);
+    
+    if (error.message.includes("400")) {
+      console.warn("Possible issue: Malformed request or unsupported region.");
+    } else if (error.message.includes("403")) {
+      console.warn("Possible issue: Invalid API Key.");
+    } else if (error.message.includes("429")) {
+      console.warn("Possible issue: Quota exhausted (Rate limit hit).");
+    }
+
+    throw error; // Re-throw so UI can handle it
+  }
 };

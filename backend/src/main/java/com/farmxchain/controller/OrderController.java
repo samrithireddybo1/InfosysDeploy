@@ -180,6 +180,18 @@ public class OrderController {
 
         return ResponseEntity.ok(order);
     }
-
+ // ✅ Ensure these methods exist to handle the Farmer's actions
+    @PutMapping("/{orderId}/status")
+    public ResponseEntity<OrderResponseDto> updateOrderStatus(
+            @PathVariable Long orderId, 
+            @RequestBody Map<String, String> statusUpdate,
+            @RequestHeader("Authorization") String authHeader) {
+        
+        String newStatus = statusUpdate.get("status");
+        // This should call a service method that updates the Order entity status
+        OrderResponseDto updatedOrder = orderService.updateStatus(orderId, newStatus);
+        
+        return ResponseEntity.ok(updatedOrder);
+    }
 
 }

@@ -4,42 +4,36 @@ import API from "../../api/api";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
   const token = localStorage.getItem("token");
 
   const fetchOrders = async () => {
     try {
       const res = await API.get("/api/orders/farmer", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      console.log("ORDERS RESPONSE:", res.data);
-      setOrders([...res.data]); // ✅ FORCE STATE UPDATE
+      // ✅ Using your logic: Force state update with fresh data
+      setOrders([...res.data]);
     } catch (err) {
       console.error("Error fetching orders", err);
+    } finally {
+      setLoading(false);
     }
   };
 
   const updateStatus = async (orderId, status) => {
     if (!orderId) return;
-
     try {
+      // ✅ Matches your @PutMapping("/api/orders/{orderId}/status")
       await API.put(
         `/api/orders/${orderId}/status`,
         { status },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // ✅ IMMEDIATE UI UPDATE
+      // ✅ Immediate UI Update matching your logic
       setOrders((prev) =>
-        prev.map((o) =>
-          o.orderId === orderId ? { ...o, status } : o
-        )
+        prev.map((o) => (o.orderId === orderId ? { ...o, status } : o))
       );
     } catch (err) {
       console.error("Error updating status", err);
@@ -52,101 +46,102 @@ const Orders = () => {
 
   return (
     <Farmerlayout>
-      <h1 className="text-2xl font-bold mb-6">📦 Orders Received</h1>
-
-      {orders.length === 0 ? (
-        <p className="text-gray-500">No orders yet</p>
-      ) : (
-       <div className="space-y-4">
-  {orders.map((order) => (
-    <div
-      key={order.orderId}
-      className="bg-white p-6 rounded-xl shadow"
-    >
-      <div className="grid md:grid-cols-2 gap-4">
-        {/* LEFT */}
-        <div>
-          <p className="font-semibold">
-            Order ID: #{order.orderId}
-          </p>
-
-          <p>Product: <b>{order.productName}</b></p>
-          <p>Quantity: {order.quantity}</p>
-          <p>Total: ₹{order.totalPrice}</p>
-
-          <p className="text-sm text-gray-500">
-            Ordered on:{" "}
-            {new Date(order.createdAt).toLocaleString()}
-          </p>
-        </div>
-
-        {/* RIGHT */}
-        <div>
-          <p className="font-semibold">Customer Details</p>
-          <p>Name: {order.customerName}</p>
-          <p>Email: {order.customerEmail}</p>
-
-          <p className="mt-2">
-            Status:{" "}
-            <span className="font-bold text-blue-600">
-              {order.status}
-            </span>
-          </p>
-
-          {/* ACTION BUTTONS */}
-          <div className="flex gap-2 mt-3">
-            {order.status === "PENDING" && (
-  <div className="flex gap-3">
-    <button
-      onClick={() => updateStatus(order.orderId, "ACCEPTED")}
-      className="bg-green-600 text-white px-4 py-2 rounded"
-    >
-      Accept
-    </button>
-
-    <button
-      onClick={() => updateStatus(order.orderId, "REJECTED")}
-      className="bg-red-600 text-white px-4 py-2 rounded"
-    >
-      Reject
-    </button>
-  </div>
-)}
-
-{order.status === "ACCEPTED" && (
-  <button
-    onClick={() => updateStatus(order.orderId, "PACKED")}
-    className="bg-yellow-600 text-white px-4 py-2 rounded"
-  >
-    Mark as Packed
-  </button>
-)}
-
-{order.status === "PACKED" && (
-  <button
-    onClick={() => updateStatus(order.orderId, "SHIPPED")}
-    className="bg-blue-600 text-white px-4 py-2 rounded"
-  >
-    Ship Order
-  </button>
-)}
-
-{order.status === "SHIPPED" && (
-  <button
-    onClick={() => updateStatus(order.orderId, "DELIVERED")}
-    className="bg-purple-600 text-white px-4 py-2 rounded"
-  >
-    Mark Delivered
-  </button>
-)}
-
-          </div>
-        </div>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold dark:text-white">📦 Orders Received</h1>
+        <button 
+          onClick={fetchOrders} 
+          className="text-sm bg-gray-100 dark:bg-gray-800 p-2 rounded-lg hover:bg-gray-200 dark:text-white"
+        >
+          🔄 Refresh
+        </button>
       </div>
-    </div>
-  ))}
-</div>
 
+      {loading ? (
+        <p className="text-gray-500">Syncing with server...</p>
+      ) : orders.length === 0 ? (
+        <div className="bg-white dark:bg-gray-800 p-10 rounded-2xl text-center border border-dashed border-gray-300">
+          <p className="text-gray-500">No orders yet. Your products are live in the marketplace!</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {orders.map((order) => (
+            <div key={order.orderId} className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border dark:border-gray-700">
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Product & Order Info */}
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
+                      Order #{order.orderId}
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-bold uppercase">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-black dark:text-white">{order.productName}</h3>
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p className="dark:text-gray-300">Quantity: <span className="font-bold">{order.quantity} kg</span></p>
+                    <p className="text-green-600 font-black text-lg">₹{order.totalPrice}</p>
+                  </div>
+                </div>
+
+                {/* Customer Info & Actions */}
+                <div className="flex flex-col justify-between">
+                  <div className="bg-gray-50 dark:bg-gray-900/50 p-3 rounded-xl border dark:border-gray-700">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Customer</p>
+                    <p className="text-sm font-bold dark:text-white">{order.customerEmail}</p>
+                    <p className="text-xs text-gray-500">Status: <span className="text-blue-600 font-bold uppercase">{order.status}</span></p>
+                  </div>
+
+                  <div className="flex gap-2 mt-4">
+                    {order.status === "PENDING" && (
+                      <>
+                        <button
+                          onClick={() => updateStatus(order.orderId, "ACCEPTED")}
+                          className="flex-1 bg-green-600 text-white font-bold py-2 rounded-xl text-sm hover:bg-green-700 transition-all"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          onClick={() => updateStatus(order.orderId, "REJECTED")}
+                          className="flex-1 bg-red-100 text-red-600 font-bold py-2 rounded-xl text-sm hover:bg-red-200 transition-all"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+
+                    {order.status === "ACCEPTED" && (
+                      <button
+                        onClick={() => updateStatus(order.orderId, "PACKED")}
+                        className="w-full bg-yellow-500 text-white font-bold py-2 rounded-xl text-sm"
+                      >
+                        Mark as Packed
+                      </button>
+                    )}
+
+                    {order.status === "PACKED" && (
+                      <button
+                        onClick={() => updateStatus(order.orderId, "SHIPPED")}
+                        className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-sm"
+                      >
+                        Ship Order
+                      </button>
+                    )}
+
+                    {order.status === "SHIPPED" && (
+                      <button
+                        onClick={() => updateStatus(order.orderId, "DELIVERED")}
+                        className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-sm"
+                      >
+                        Mark Delivered
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </Farmerlayout>
   );

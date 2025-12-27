@@ -63,12 +63,35 @@ public class ProductController {
     public Product getProductById(@PathVariable Long id) {
         return productService.getProductById(id);
     }
-
+    
     // ✅ POST: Add product (multiple images)
     @PostConstruct
     public void init() {
     	System.out.println("✅ ProductController loaded");
     }
+ // ✅ Add these inside the ProductController class
+
+ // 1. DELETE: Remove a product
+ @DeleteMapping("/{id}")
+ public ResponseEntity<String> deleteProduct(@PathVariable Long id) {
+     productService.deleteProduct(id); // Ensure this method is in your ProductService
+     return ResponseEntity.ok("Product deleted successfully");
+ }
+
+ // 2. PUT: Update an existing product
+ @PutMapping("/{id}")
+ public ResponseEntity<Product> updateProduct(@PathVariable Long id, @RequestBody Product productDetails) {
+     Product existingProduct = productService.getProductById(id);
+     
+     // Update only the fields that can change
+     existingProduct.setName(productDetails.getName());
+     existingProduct.setPrice(productDetails.getPrice());
+     existingProduct.setQuantity(productDetails.getQuantity());
+     existingProduct.setType(productDetails.getType());
+     existingProduct.setDiscount(productDetails.getDiscount());
+     
+     return ResponseEntity.ok(productService.addProduct(existingProduct));
+ }
     @PostMapping("/add")
     public ResponseEntity<Product> addProduct(
             @RequestParam("images") MultipartFile[] images,

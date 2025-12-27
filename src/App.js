@@ -1,62 +1,76 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useState } from "react";
-
 import Login from "./pages/Login";
 
-/* Farmer Pages */
+// Farmer Pages
 import Dashboard from "./pages/Farmer/Dashboard";
 import Addcrop from "./pages/Farmer/Addcrop";
 import Mycrops from "./pages/Farmer/Mycrops";
 import Orders from "./pages/Farmer/Orders";
-import Alerts from "./pages/Farmer/Alerts";
 import Analytics from "./pages/Farmer/Analytics";
+import Alerts from "./pages/Farmer/Alerts";
+import AIAdvisor from "./pages/Farmer/AIAdvisor"; // ✅ Added missing import
 
-/* Customer Pages */
+// Customer Pages
 import Products from "./pages/Customer/Products";
+import Cart from "./pages/Customer/Cart";
 import MyOrders from "./pages/Customer/MyOrders";
 import Profile from "./pages/Customer/Profile";
-import Cart from "./pages/Customer/Cart";
+import CustomerDashboard from "./pages/Customer/Dashboard";
+import OrderDetails from "./pages/Customer/OrderDetails";
+
+// Components
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    !!localStorage.getItem("token")
-  );
-
-  const role = localStorage.getItem("role"); // "farmer" | "customer"
-
   return (
     <BrowserRouter>
       <Routes>
-        {/* Default */}
+        {/* Default redirect */}
         <Route path="/" element={<Navigate to="/login" />} />
+        <Route path="/login" element={<Login />} />
 
-        {/* Login */}
-        <Route
-          path="/login"
-          element={<Login setIsAuthenticated={setIsAuthenticated} />}
-        />
+        {/* Farmer Routes */}
+        <Route path="/farmer/dashboard" element={
+          <ProtectedRoute role="farmer"> <Dashboard /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/add-crop" element={
+          <ProtectedRoute role="farmer"> <Addcrop /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/my-crops" element={
+          <ProtectedRoute role="farmer"> <Mycrops /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/orders" element={
+          <ProtectedRoute role="farmer"> <Orders /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/analytics" element={
+          <ProtectedRoute role="farmer"> <Analytics /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/ai-advisor" element={
+          <ProtectedRoute role="farmer"> <AIAdvisor /> </ProtectedRoute>
+        } />
+        <Route path="/farmer/alerts" element={
+          <ProtectedRoute role="farmer"> <Alerts /> </ProtectedRoute>
+        } />
 
-        {/* ================= FARMER ROUTES ================= */}
-        {isAuthenticated && role === "farmer" && (
-          <>
-            <Route path="/farmer/dashboard" element={<Dashboard />} />
-            <Route path="/farmer/add-crop" element={<Addcrop />} />
-            <Route path="/farmer/my-crops" element={<Mycrops />} />
-            <Route path="/farmer/orders" element={<Orders />} />
-            <Route path="/farmer/alerts" element={<Alerts />} />
-            <Route path="/farmer/analytics" element={<Analytics />} />
-          </>
-        )}
-
-        {/* ================= CUSTOMER ROUTES ================= */}
-        {isAuthenticated && role === "customer" && (
-          <>
-            <Route path="/customer/products" element={<Products />} />
-            <Route path="/customer/cart" element={<Cart />} />
-            <Route path="/customer/orders" element={<MyOrders />} />
-            <Route path="/customer/profile" element={<Profile />} />
-          </>
-        )}
+        {/* Customer Routes */}
+        <Route path="/customer/dashboard" element={
+          <ProtectedRoute role="customer"> <CustomerDashboard /> </ProtectedRoute>
+        } />
+        <Route path="/customer/products" element={
+          <ProtectedRoute role="customer"> <Products /> </ProtectedRoute>
+        } />
+        <Route path="/customer/cart" element={
+          <ProtectedRoute role="customer"> <Cart /> </ProtectedRoute>
+        } />
+        <Route path="/customer/orders" element={
+          <ProtectedRoute role="customer"> <MyOrders /> </ProtectedRoute>
+        } />
+        <Route path="/customer/orders/:id" element={
+          <ProtectedRoute role="customer"> <OrderDetails /> </ProtectedRoute>
+        } />
+        <Route path="/customer/profile" element={
+          <ProtectedRoute role="customer"> <Profile /> </ProtectedRoute>
+        } />
 
         {/* Catch all */}
         <Route path="*" element={<Navigate to="/login" />} />

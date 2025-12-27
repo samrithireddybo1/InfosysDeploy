@@ -7,7 +7,7 @@ const Login = ({ setIsAuthenticated }) => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const navigate = useNavigate(); // ✅ REQUIRED
+  const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -21,20 +21,29 @@ const Login = ({ setIsAuthenticated }) => {
 
       const { token, user } = res.data;
 
+      // ✅ Normalize role
+      const role = user.role.toLowerCase();
+
       // ✅ Store auth data
       localStorage.setItem("token", token);
-      localStorage.setItem("role", user.role);
+      localStorage.setItem("role", role);
       localStorage.setItem("user", JSON.stringify(user));
 
-      setIsAuthenticated(true); // ✅ VERY IMPORTANT
+      // ✅ Update auth state if provided
+      if (setIsAuthenticated) {
+        setIsAuthenticated(true);
+      }
 
-      // ✅ ROLE-BASED REDIRECT (THIS WAS MISSING)
-      if (user.role === "farmer") {
-        navigate("/farmer/dashboard");
+      // ✅ Correct redirect
+      if (role === "farmer") {
+        navigate("/farmer/dashboard", { replace: true });
+      } else if (role === "customer") {
+        navigate("/customer/Dashboard", { replace: true });
       } else {
-        navigate("/customer/products");
+        navigate("/login", { replace: true });
       }
     } catch (err) {
+      console.error(err);
       setError("Invalid email or password");
     }
   };
@@ -47,7 +56,11 @@ const Login = ({ setIsAuthenticated }) => {
       >
         <h1 className="text-2xl font-bold mb-6 text-center">Login</h1>
 
-        {error && <p className="text-red-600 mb-4">{error}</p>}
+        {error && (
+          <p className="text-red-600 text-sm mb-4 text-center">
+            {error}
+          </p>
+        )}
 
         <input
           type="email"
@@ -69,7 +82,7 @@ const Login = ({ setIsAuthenticated }) => {
 
         <button
           type="submit"
-          className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700"
+          className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition"
         >
           Login
         </button>

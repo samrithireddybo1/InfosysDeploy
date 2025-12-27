@@ -24,6 +24,17 @@ public class ProductService {
     public List<Product> getAllProducts() {
         return productRepository.findAll();
     }
+ // ✅ Add this method inside your ProductService class
+    public void deleteProduct(Long id) {
+        if (productRepository.existsById(id)) {
+            productRepository.deleteById(id);
+        } else {
+            throw new RuntimeException("Product not found with id: " + id);
+        }
+    }
+
+    // ✅ Ensure you also have the getProductById method for the Update logic
+  
 
     // ✅ Get products by farmer
     public List<Product> getProductsByFarmer(Long farmerId) {
