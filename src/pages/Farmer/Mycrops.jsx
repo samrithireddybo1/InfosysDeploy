@@ -1,114 +1,154 @@
 import React, { useEffect, useState } from "react";
 import Farmerlayout from "../../Layouts/Farmerlayout";
 import API from "../../api/api";
+import { getAiHistoryForCrop } from "../../utils/aiHistory";
 
 const Mycrops = () => {
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [editingCrop, setEditingCrop] = useState(null); // ✅ Track which crop is being edited
+  const [editingCrop, setEditingCrop] = useState(null);
   const token = localStorage.getItem("token");
 
   const fetchMyCrops = async () => {
     try {
-      const res = await API.get("/api/products/my", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await API.get("/api/products/my");
       setCrops(res.data || []);
     } catch (err) {
-      console.error("Error fetching farmer crops", err);
+      console.error("Error fetching crops", err);
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Remove this crop from marketplace?")) return;
-    try {
-      await API.delete(`/api/products/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setCrops(crops.filter(crop => crop.id !== id));
-    } catch (err) {
-      alert("Failed to delete. Ensure the @DeleteMapping is added to ProductController.");
-    }
+    if (!window.confirm("Remove this crop?")) return;
+    await API.delete(`/api/products/${id}`);
+    setCrops(crops.filter((c) => c.id !== id));
   };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
-    try {
-      await API.put(`/api/products/${editingCrop.id}`, editingCrop, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      alert("Crop updated!");
-      setEditingCrop(null);
-      fetchMyCrops();
-    } catch (err) {
-      alert("Update failed. Check if @PutMapping exists in Backend.");
-    }
+    await API.put(`/api/products/${editingCrop.id}`, editingCrop);
+    setEditingCrop(null);
+    fetchMyCrops();
   };
 
-  useEffect(() => { fetchMyCrops(); }, []);
+  useEffect(() => {
+    fetchMyCrops();
+  }, []);
 
   return (
     <Farmerlayout>
-      <h1 className="text-2xl font-black mb-8 dark:text-white">My Warehouse</h1>
+      <h1 className="text-2xl font-black mb-8 dark:text-white">
+        My Warehouse
+      </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {crops.map((crop) => (
-          <div key={crop.id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border dark:border-gray-700 overflow-hidden">
-            <img src={crop.imageUrls?.[0]} className="h-40 w-full object-cover" alt="" />
-            <div className="p-4">
-              <h3 className="font-bold dark:text-white">{crop.name}</h3>
-              <p className="text-green-600 font-bold">₹{crop.price}/kg</p>
-              <p className="text-xs text-gray-500">Stock: {crop.quantity}kg</p>
-              
-              <div className="flex gap-2 mt-4">
-                <button 
-                  onClick={() => setEditingCrop(crop)}
-                  className="flex-1 bg-gray-100 dark:bg-gray-700 dark:text-white py-2 rounded-lg text-xs font-bold"
-                >
-                  Edit
-                </button>
-                <button 
-                  onClick={() => handleDelete(crop.id)}
-                  className="flex-1 bg-red-50 text-red-600 py-2 rounded-lg text-xs font-bold"
-                >
-                  Delete
-                </button>
+        {crops.map((crop) => {
+          const aiHistory = getAiHistoryForCrop(crop.name);
+
+          return (
+            <div
+              key={crop.id}
+              className="bg-white dark:bg-gray-800 rounded-2xl shadow border overflow-hidden"
+            >
+              <img
+                src={crop.imageUrls?.[0]}
+                alt=""
+                className="h-40 w-full object-cover"
+              />
+              <div className="p-4">
+                <h3 className="font-bold dark:text-white">
+                  {crop.name}
+                </h3>
+                <p className="text-green-600 font-bold">
+                  ₹{crop.price}/kg
+                </p>
+                <p className="text-xs text-gray-500">
+                  Stock: {crop.quantity}kg
+                </p>
+
+                {/* 🤖 AI HISTORY */}
+                {aiHistory && (
+                  <div className="mt-3 p-3 bg-green-50 dark:bg-gray-900 rounded border">
+                    <p className="text-xs font-bold text-green-600">
+                      🤖 Last AI Diagnosis
+                    </p>
+                    <p className="text-xs">
+                      {aiHistory.condition} ({aiHistory.confidence}%)
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex gap-2 mt-4">
+                  <button
+                    onClick={() => setEditingCrop(crop)}
+                    className="flex-1 bg-gray-100 dark:bg-gray-700 py-2 rounded-lg text-xs font-bold"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(crop.id)}
+                    className="flex-1 bg-red-50 text-red-600 py-2 rounded-lg text-xs font-bold"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {/* ✅ Edit Modal */}
+      {/* Edit Modal */}
       {editingCrop && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <form onSubmit={handleUpdate} className="bg-white dark:bg-gray-800 p-6 rounded-3xl max-w-md w-full shadow-2xl">
-            <h2 className="text-xl font-bold mb-4 dark:text-white">Edit {editingCrop.name}</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-bold text-gray-400">PRICE (₹)</label>
-                <input 
-                  type="number" 
-                  value={editingCrop.price} 
-                  onChange={(e) => setEditingCrop({...editingCrop, price: e.target.value})}
-                  className="w-full p-3 rounded-xl border dark:bg-gray-700 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-gray-400">QUANTITY (KG)</label>
-                <input 
-                  type="number" 
-                  value={editingCrop.quantity} 
-                  onChange={(e) => setEditingCrop({...editingCrop, quantity: e.target.value})}
-                  className="w-full p-3 rounded-xl border dark:bg-gray-700 dark:text-white"
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button type="button" onClick={() => setEditingCrop(null)} className="flex-1 py-3 font-bold text-gray-500">Cancel</button>
-              <button type="submit" className="flex-1 py-3 bg-green-600 text-white font-bold rounded-xl">Save Changes</button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
+          <form
+            onSubmit={handleUpdate}
+            className="bg-white dark:bg-gray-800 p-6 rounded-3xl w-full max-w-md"
+          >
+            <h2 className="font-bold mb-4">
+              Edit {editingCrop.name}
+            </h2>
+
+            <input
+              type="number"
+              value={editingCrop.price}
+              onChange={(e) =>
+                setEditingCrop({
+                  ...editingCrop,
+                  price: e.target.value,
+                })
+              }
+              className="w-full p-3 rounded mb-3"
+            />
+
+            <input
+              type="number"
+              value={editingCrop.quantity}
+              onChange={(e) =>
+                setEditingCrop({
+                  ...editingCrop,
+                  quantity: e.target.value,
+                })
+              }
+              className="w-full p-3 rounded mb-3"
+            />
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setEditingCrop(null)}
+                className="flex-1 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2 bg-green-600 text-white rounded"
+              >
+                Save
+              </button>
             </div>
           </form>
         </div>

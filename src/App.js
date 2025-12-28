@@ -18,12 +18,18 @@ import Profile from "./pages/Customer/Profile";
 import CustomerDashboard from "./pages/Customer/Dashboard";
 import OrderDetails from "./pages/Customer/OrderDetails";
 
+//Distributor pages
+import DistributorDashboard from "./pages/Distributor/Dashboard";
+import DistributorOrders from "./pages/Distributor/Orders";
+import DistributorProducts from "./pages/Distributor/Orders"
+
 // Components
 import ProtectedRoute from "./components/ProtectedRoute";
-
+import { Toaster } from "react-hot-toast";
 function App() {
   return (
     <BrowserRouter>
+        <Toaster position="top-right" />
       <Routes>
         {/* Default redirect */}
         <Route path="/" element={<Navigate to="/login" />} />
@@ -71,6 +77,19 @@ function App() {
         <Route path="/customer/profile" element={
           <ProtectedRoute role="customer"> <Profile /> </ProtectedRoute>
         } />
+
+        <Route path="/distributor/dashboard"
+  element={<ProtectedRoute role="distributor"><DistributorDashboard /></ProtectedRoute>}
+/>
+
+<Route path="/distributor/products"
+  element={<ProtectedRoute role="distributor"><DistributorProducts /></ProtectedRoute>}
+/>
+
+<Route path="/distributor/orders"
+  element={<ProtectedRoute role="distributor"><DistributorOrders /></ProtectedRoute>}
+/>
+
 
         {/* Catch all */}
         <Route path="*" element={<Navigate to="/login" />} />

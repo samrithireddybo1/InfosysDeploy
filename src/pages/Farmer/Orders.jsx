@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import Farmerlayout from "../../Layouts/Farmerlayout";
+import StatusBadge from "../../components/StatusBadge";
 import API from "../../api/api";
+import { toast } from "react-hot-toast";
+
+
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -21,24 +25,16 @@ const Orders = () => {
     }
   };
 
-  const updateStatus = async (orderId, status) => {
-    if (!orderId) return;
-    try {
-      // ✅ Matches your @PutMapping("/api/orders/{orderId}/status")
-      await API.put(
-        `/api/orders/${orderId}/status`,
-        { status },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+ const updateStatus = async (orderId, status) => {
+  try {
+    await API.put(`/api/orders/${orderId}/status`, { status });
+    toast.success(`Order marked as ${status}`);
+    fetchOrders(); // reload list
+  } catch (err) {
+    toast.error(err.response?.data || "Action failed");
+  }
+};
 
-      // ✅ Immediate UI Update matching your logic
-      setOrders((prev) =>
-        prev.map((o) => (o.orderId === orderId ? { ...o, status } : o))
-      );
-    } catch (err) {
-      console.error("Error updating status", err);
-    }
-  };
 
   useEffect(() => {
     fetchOrders();
@@ -92,51 +88,37 @@ const Orders = () => {
                     <p className="text-xs text-gray-500">Status: <span className="text-blue-600 font-bold uppercase">{order.status}</span></p>
                   </div>
 
-                  <div className="flex gap-2 mt-4">
-                    {order.status === "PENDING" && (
-                      <>
-                        <button
-                          onClick={() => updateStatus(order.orderId, "ACCEPTED")}
-                          className="flex-1 bg-green-600 text-white font-bold py-2 rounded-xl text-sm hover:bg-green-700 transition-all"
-                        >
-                          Accept
-                        </button>
-                        <button
-                          onClick={() => updateStatus(order.orderId, "REJECTED")}
-                          className="flex-1 bg-red-100 text-red-600 font-bold py-2 rounded-xl text-sm hover:bg-red-200 transition-all"
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
+                  <div>
+    <p className="font-semibold">{order.productName}</p>
+    <StatusBadge status={order.status} />
+  </div>
 
-                    {order.status === "ACCEPTED" && (
-                      <button
-                        onClick={() => updateStatus(order.orderId, "PACKED")}
-                        className="w-full bg-yellow-500 text-white font-bold py-2 rounded-xl text-sm"
-                      >
-                        Mark as Packed
-                      </button>
-                    )}
+  <div className="flex gap-2">
+    {order.status === "PENDING" && (
+      <button
+        onClick={() => updateStatus(order.id, "ACCEPTED")}
+        className="px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700"
+      >
+        Accept
+      </button>
+    )}
 
-                    {order.status === "PACKED" && (
-                      <button
-                        onClick={() => updateStatus(order.orderId, "SHIPPED")}
-                        className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-sm"
-                      >
-                        Ship Order
-                      </button>
-                    )}
+    {order.status === "ACCEPTED" && (
+      <button
+        onClick={() => updateStatus(order.id, "DELIVERED")}
+        className="px-3 py-1 text-sm rounded bg-green-600 text-white hover:bg-green-700"
+      >
+        Deliver
+      </button>
+    )}
 
-                    {order.status === "SHIPPED" && (
-                      <button
-                        onClick={() => updateStatus(order.orderId, "DELIVERED")}
-                        className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-sm"
-                      >
-                        Mark Delivered
-                      </button>
-                    )}
-                  </div>
+    {(order.status === "DELIVERED" ||
+      order.status === "CANCELLED") && (
+      <span className="text-xs text-gray-500 italic">
+        Action closed
+      </span>
+    )}
+  </div>
                 </div>
               </div>
             </div>

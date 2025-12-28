@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { replace, useNavigate } from "react-router-dom";
 import API from "../api/api";
 
 const Login = ({ setIsAuthenticated }) => {
@@ -39,7 +39,10 @@ const Login = ({ setIsAuthenticated }) => {
         navigate("/farmer/dashboard", { replace: true });
       } else if (role === "customer") {
         navigate("/customer/Dashboard", { replace: true });
-      } else {
+      }else if (role === "distributor"){
+        navigate("distributor/Dashboard",{replace : true});
+      }
+      else {
         navigate("/login", { replace: true });
       }
     } catch (err) {

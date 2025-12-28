@@ -4,34 +4,41 @@ import com.farmxchain.dto.OrderResponseDto;
 import com.farmxchain.model.Order;
 import com.farmxchain.model.Product;
 import com.farmxchain.model.User;
-import com.farmxchain.repository.OrderRepository;
 import com.farmxchain.repository.ProductRepository;
 import com.farmxchain.repository.UserRepository;
 import com.farmxchain.security.JwtUtil;
+import com.farmxchain.service.OrderService;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
+import static com.farmxchain.security.RoleValidator.requireCustomer;
+import static com.farmxchain.security.RoleValidator.requireFarmer;
+
 @RestController
 @RequestMapping("/api/orders")
 @CrossOrigin(origins = "*")
 public class OrderController {
 
-    @Autowired
-    private OrderRepository orderRepository;
+    private final OrderService orderService;
+    private final ProductRepository productRepository;
+    private final UserRepository userRepository;
+    private final JwtUtil jwtUtil;
 
-    @Autowired
-    private ProductRepository productRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private JwtUtil jwtUtil;
+    public OrderController(
+            OrderService orderService,
+            ProductRepository productRepository,
+            UserRepository userRepository,
+            JwtUtil jwtUtil
+    ) {
+        this.orderService = orderService;
+        this.productRepository = productRepository;
+        this.userRepository = userRepository;
+        this.jwtUtil = jwtUtil;
+    }
 
     // ==============================
     // 🧑 CUSTOMER → PLACE ORDER
@@ -41,11 +48,8 @@ public class OrderController {
             @RequestBody Map<String, Object> payload,
             @RequestHeader("Authorization") String authHeader
     ) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtil.extractUsername(token);
-
-        User customer = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
+        User customer = extractUser(authHeader);
+        requireCustomer(customer);
 
         Long productId = Long.valueOf(payload.get("productId").toString());
         int quantity = Integer.parseInt(payload.get("quantity").toString());
@@ -53,7 +57,6 @@ public class OrderController {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        // 🔴 STOCK CHECK
         if (quantity > product.getQuantity()) {
             return ResponseEntity.badRequest()
                     .body("Not enough stock available");
@@ -62,136 +65,116 @@ public class OrderController {
         Order order = new Order();
         order.setProductId(product.getId());
         order.setProductName(product.getName());
-
         order.setFarmerId(product.getFarmerId());
         order.setCustomerId(customer.getId());
         order.setCustomerEmail(customer.getEmail());
-
         order.setQuantity(quantity);
         order.setPrice(product.getPrice());
         order.setTotalPrice(product.getPrice() * quantity);
-
         order.setStatus("PENDING");
 
-        orderRepository.save(order);
-
-        return ResponseEntity.ok(order);
+        return ResponseEntity.ok(orderService.createOrder(order));
     }
 
     // ==============================
     // 👨‍🌾 FARMER → VIEW ORDERS
     // ==============================
     @GetMapping("/farmer")
-    public ResponseEntity<?> getFarmerOrders(
+    public ResponseEntity<List<OrderResponseDto>> getFarmerOrders(
             @RequestHeader("Authorization") String authHeader
     ) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtil.extractUsername(token);
+        User farmer = extractUser(authHeader);
+        requireFarmer(farmer);
 
-        User farmer = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Farmer not found"));
-
-        List<Order> orders = orderRepository.findByFarmerId(farmer.getId());
-
-        List<OrderResponseDto> response = orders.stream().map(order -> {
-            OrderResponseDto dto = new OrderResponseDto();
-            dto.setOrderId(order.getId());
-            dto.setProductName(order.getProductName());
-            dto.setQuantity(order.getQuantity());
-            dto.setTotalPrice(order.getTotalPrice());
-            dto.setStatus(order.getStatus());
-            dto.setCreatedAt(order.getCreatedAt());
-            dto.setCustomerEmail(order.getCustomerEmail());
-            return dto;
-        }).toList();
+        List<OrderResponseDto> response =
+                orderService.getOrdersByFarmer(farmer.getId())
+                        .stream()
+                        .map(this::toDto)
+                        .toList();
 
         return ResponseEntity.ok(response);
     }
- // 👤 CUSTOMER → VIEW HIS ORDERS
- // 👤 CUSTOMER → VIEW MY ORDERS
+
+    // ==============================
+    // 👤 CUSTOMER → VIEW MY ORDERS
+    // ==============================
     @GetMapping("/customer")
-    public List<Order> getCustomerOrders(
+    public ResponseEntity<List<Order>> getCustomerOrders(
             @RequestHeader("Authorization") String authHeader
     ) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtil.extractUsername(token);
+        User customer = extractUser(authHeader);
+        requireCustomer(customer);
 
-        User customer = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
-
-        return orderRepository.findByCustomerId(customer.getId());
+        return ResponseEntity.ok(
+                orderService.getOrdersByCustomer(customer.getId())
+        );
     }
 
-
     // ==============================
-    // 👨‍🌾 FARMER → UPDATE STATUS
+    // 👨‍🌾 FARMER → UPDATE ORDER STATUS
     // ==============================
-    @PutMapping("/{id}/status")
-    public ResponseEntity<?> updateOrderStatus(
-            @PathVariable Long id,
-            @RequestBody Map<String, String> body,
+    @PutMapping("/{orderId}/status")
+    public ResponseEntity<OrderResponseDto> updateOrderStatus(
+            @PathVariable Long orderId,
+            @RequestBody Map<String, String> statusUpdate,
             @RequestHeader("Authorization") String authHeader
     ) {
-        String newStatus = body.get("status");
+        User farmer = extractUser(authHeader);
+        requireFarmer(farmer);
 
-        Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+        String newStatus = statusUpdate.get("status");
 
-        // 🔒 VALID STATUS FLOW
-        String currentStatus = order.getStatus();
-
-        if (currentStatus.equals("REJECTED") || currentStatus.equals("DELIVERED")) {
-            return ResponseEntity.badRequest()
-                    .body("Order already closed");
-        }
-
-        order.setStatus(newStatus);
-        orderRepository.save(order);
-
-        return ResponseEntity.ok(order);
+        Order updatedOrder = orderService.updateStatus(orderId, newStatus);
+        return ResponseEntity.ok(toDto(updatedOrder));
     }
- // 👤 CUSTOMER → CANCEL ORDER
+
+    // ==============================
+    // 👤 CUSTOMER → CANCEL ORDER
+    // ==============================
     @PutMapping("/{id}/cancel")
     public ResponseEntity<?> cancelOrder(
             @PathVariable Long id,
             @RequestHeader("Authorization") String authHeader
     ) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtil.extractUsername(token);
+        User customer = extractUser(authHeader);
+        requireCustomer(customer);
 
-        User customer = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
+        Order order = orderService.getOrderById(id);
 
-        Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
-
-        // 🔐 Security check
         if (!order.getCustomerId().equals(customer.getId())) {
-            return ResponseEntity.status(403).body("Not allowed");
+            return ResponseEntity.status(403)
+                    .body("Not allowed");
         }
 
-        // ❌ Only pending orders can be cancelled
         if (!order.getStatus().equals("PENDING")) {
-            return ResponseEntity.badRequest().body("Order cannot be cancelled");
+            return ResponseEntity.badRequest()
+                    .body("Order cannot be cancelled");
         }
 
         order.setStatus("CANCELLED");
-        orderRepository.save(order);
-
-        return ResponseEntity.ok(order);
-    }
- // ✅ Ensure these methods exist to handle the Farmer's actions
-    @PutMapping("/{orderId}/status")
-    public ResponseEntity<OrderResponseDto> updateOrderStatus(
-            @PathVariable Long orderId, 
-            @RequestBody Map<String, String> statusUpdate,
-            @RequestHeader("Authorization") String authHeader) {
-        
-        String newStatus = statusUpdate.get("status");
-        // This should call a service method that updates the Order entity status
-        OrderResponseDto updatedOrder = orderService.updateStatus(orderId, newStatus);
-        
-        return ResponseEntity.ok(updatedOrder);
+        return ResponseEntity.ok(orderService.createOrder(order));
     }
 
+    // ==============================
+    // 🔧 HELPER METHODS
+    // ==============================
+    private User extractUser(String authHeader) {
+        String token = authHeader.replace("Bearer ", "");
+        String email = jwtUtil.extractUsername(token);
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    private OrderResponseDto toDto(Order order) {
+        OrderResponseDto dto = new OrderResponseDto();
+        dto.setOrderId(order.getId());
+        dto.setProductName(order.getProductName());
+        dto.setQuantity(order.getQuantity());
+        dto.setTotalPrice(order.getTotalPrice());
+        dto.setStatus(order.getStatus());
+        dto.setCreatedAt(order.getCreatedAt());
+        dto.setCustomerEmail(order.getCustomerEmail());
+        return dto;
+    }
 }
