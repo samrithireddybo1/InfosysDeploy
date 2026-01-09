@@ -11,7 +11,7 @@ const Products = () => {
 
   const fetchProducts = async () => {
     try {
-      const res = await API.get("/api/products/my", {
+      const res = await API.get("/api/products/customer", {
         headers: { Authorization: `Bearer ${token}` }
       });
       setProducts(res.data || []);

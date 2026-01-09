@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { replace, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import API from "../api/api";
 
 const Login = ({ setIsAuthenticated }) => {
@@ -14,37 +14,40 @@ const Login = ({ setIsAuthenticated }) => {
     setError("");
 
     try {
-      const res = await API.post("/api/users/login", {
-        email,
-        password,
-      });
+      const res = await API.post("/api/users/login", { email, password });
 
       const { token, user } = res.data;
 
-      // ✅ Normalize role
       const role = user.role.toLowerCase();
 
-      // ✅ Store auth data
       localStorage.setItem("token", token);
       localStorage.setItem("role", role);
       localStorage.setItem("user", JSON.stringify(user));
 
-      // ✅ Update auth state if provided
-      if (setIsAuthenticated) {
-        setIsAuthenticated(true);
-      }
+      if (setIsAuthenticated) setIsAuthenticated(true);
 
-      // ✅ Correct redirect
+      // ✅ FIXED ROUTES
       if (role === "farmer") {
         navigate("/farmer/dashboard", { replace: true });
       } else if (role === "customer") {
-        navigate("/customer/Dashboard", { replace: true });
-      }else if (role === "distributor"){
-        navigate("distributor/Dashboard",{replace : true});
-      }
-      else {
+        navigate("/customer/dashboard", { replace: true });
+      } else if (role === "distributor") {
+        navigate("/distributor/dashboard", { replace: true });
+      } else {
         navigate("/login", { replace: true });
-      }
+      }if (role === "admin") {
+  navigate("/admin/dashboard", { replace: true });
+} else if (role === "farmer") {
+  navigate("/farmer/dashboard", { replace: true });
+} else if (role === "customer") {
+  navigate("/customer/dashboard", { replace: true });
+} else if (role === "distributor") {
+  navigate("/distributor/dashboard", { replace: true });
+} else {
+  navigate("/login", { replace: true });
+}
+
+
     } catch (err) {
       console.error(err);
       setError("Invalid email or password");
@@ -53,40 +56,19 @@ const Login = ({ setIsAuthenticated }) => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <form
-        onSubmit={handleLogin}
-        className="bg-white p-8 rounded-xl shadow w-full max-w-md"
-      >
+      <form onSubmit={handleLogin} className="bg-white p-8 rounded-xl shadow w-full max-w-md">
         <h1 className="text-2xl font-bold mb-6 text-center">Login</h1>
 
-        {error && (
-          <p className="text-red-600 text-sm mb-4 text-center">
-            {error}
-          </p>
-        )}
+        {error && <p className="text-red-600 text-sm mb-4 text-center">{error}</p>}
 
-        <input
-          type="email"
-          placeholder="Email"
-          className="border p-3 rounded-lg w-full mb-4"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+        <input type="email" placeholder="Email" className="border p-3 rounded-lg w-full mb-4"
+          value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-        <input
-          type="password"
-          placeholder="Password"
-          className="border p-3 rounded-lg w-full mb-6"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <input type="password" placeholder="Password" className="border p-3 rounded-lg w-full mb-6"
+          value={password} onChange={(e) => setPassword(e.target.value)} required />
 
-        <button
-          type="submit"
-          className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition"
-        >
+        <button type="submit"
+          className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700">
           Login
         </button>
       </form>

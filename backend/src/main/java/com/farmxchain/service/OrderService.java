@@ -24,38 +24,17 @@ public class OrderService {
         this.productRepository = productRepository;
     }
 
-    // ==============================
-    // CREATE ORDER (CUSTOMER / DISTRIBUTOR)
-    // ==============================
     @Transactional
     public Order createOrder(Order order) {
 
         Product product = productRepository.findById(order.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        // 🔒 SELL TYPE MATCH
-        if (!order.getSellType().equals(product.getSellType())) {
-            throw new RuntimeException("Order type mismatch");
-        }
-
-        // 🔒 CUSTOMER RULE
-        if ("CUSTOMER".equals(order.getBuyerRole())
-                && !"RETAIL".equals(order.getSellType())) {
-            throw new RuntimeException("Customers can only buy retail products");
-        }
-
-        // 🔒 DISTRIBUTOR RULE
-        if ("DISTRIBUTOR".equals(order.getBuyerRole())
-                && !"WHOLESALE".equals(order.getSellType())) {
-            throw new RuntimeException("Distributors can only buy wholesale products");
-        }
-
-        // 🔒 STOCK CHECK
         if (product.getQuantity() < order.getQuantity()) {
             throw new RuntimeException("Insufficient stock");
         }
 
-        // 🧮 Reduce stock immediately for PENDING order
+        // Reduce stock
         product.setQuantity(product.getQuantity() - order.getQuantity());
         productRepository.save(product);
 

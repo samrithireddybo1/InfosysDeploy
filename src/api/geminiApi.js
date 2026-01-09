@@ -1,6 +1,15 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const API_KEY = 'AIzaSyAFgGYgoKv7loM6pfEB3OE0tZHv30Jd7NY';
+// const API_KEY = process.env.example.REACT_APP_API_KEY;
+const API_KEY="AIzaSyApcmqAJaD892Q9ODIhCEcsDbvvdMCGFU8"
+// console.log(
+//   "ENV CHECK:",
+//   process.env.example.REACT_APP_GEMINI_API_KEY
+// );
+
+if (!API_KEY) {
+  console.error("❌ Gemini API key is missing. Check your .env file.");
+}
 const genAI = new GoogleGenerativeAI(API_KEY);
 
 async function fileToGenerativePart(file) {

@@ -12,112 +12,77 @@ public class Order {
     private Long id;
 
     // 🔗 Product info
+    @Column(nullable = false)
     private Long productId;
+
+    @Column(nullable = false)
     private String productName;
 
     // 👨‍🌾 Farmer
+    @Column(nullable = false)
     private Long farmerId;
 
-    // 👤 Customer
+    // 👤 Buyer (Customer / Distributor)
+    @Column(nullable = false)
     private Long customerId;
+
+    @Column(nullable = false)
     private String customerEmail;
 
     // 📦 Order details
     private int quantity;
+
     private double price;
 
+    private double totalPrice;
+
     // 📌 Order status
-    private String status; // PENDING, ACCEPTED, REJECTED
+    private String status; // PENDING, ACCEPTED, REJECTED, DELIVERED
 
     private LocalDateTime createdAt;
 
-    // ✅ Auto-set time
+    // ✅ REQUIRED by Hibernate
+    public Order() {}
+
+    // ✅ Auto-set values
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
-        this.status = "PENDING";
+        if (this.status == null) {
+            this.status = "PENDING";
+        }
     }
 
     // ===== GETTERS & SETTERS =====
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
 
-    public Long getProductId() {
-        return productId;
-    }
+    public Long getProductId() { return productId; }
+    public void setProductId(Long productId) { this.productId = productId; }
 
-    public void setProductId(Long productId) {
-        this.productId = productId;
-    }
+    public String getProductName() { return productName; }
+    public void setProductName(String productName) { this.productName = productName; }
 
-    public String getProductName() {
-        return productName;
-    }
+    public Long getFarmerId() { return farmerId; }
+    public void setFarmerId(Long farmerId) { this.farmerId = farmerId; }
 
-    public void setProductName(String productName) {
-        this.productName = productName;
-    }
+    public Long getCustomerId() { return customerId; }
+    public void setCustomerId(Long customerId) { this.customerId = customerId; }
 
-    public Long getFarmerId() {
-        return farmerId;
-    }
+    public String getCustomerEmail() { return customerEmail; }
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
 
-    public void setFarmerId(Long farmerId) {
-        this.farmerId = farmerId;
-    }
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public Long getCustomerId() {
-        return customerId;
-    }
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
 
-    public void setCustomerId(Long customerId) {
-        this.customerId = customerId;
-    }
+    public double getTotalPrice() { return totalPrice; }
+    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
 
-    public String getCustomerEmail() {
-        return customerEmail;
-    }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
-    public void setCustomerEmail(String customerEmail) {
-        this.customerEmail = customerEmail;
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
-    }
-    private double totalPrice;
-
-    public double getTotalPrice() {
-        return totalPrice;
-    }
-
-    public void setTotalPrice(double totalPrice) {
-        this.totalPrice = totalPrice;
-    }
-
-    public double getPrice() {
-        return price;
-    }
-
-    public void setPrice(double price) {
-        this.price = price;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 }

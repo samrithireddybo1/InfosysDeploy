@@ -48,8 +48,12 @@ public class OrderController {
             @RequestBody Map<String, Object> payload,
             @RequestHeader("Authorization") String authHeader
     ) {
-        User customer = extractUser(authHeader);
-        requireCustomer(customer);
+        User user = extractUser(authHeader);
+        String role = user.getRole().toUpperCase();
+
+        if (!role.equals("CUSTOMER") && !role.equals("DISTRIBUTOR")) {
+            return ResponseEntity.status(403).body("Only customers or distributors can place orders");
+        }
 
         Long productId = Long.valueOf(payload.get("productId").toString());
         int quantity = Integer.parseInt(payload.get("quantity").toString());
@@ -57,21 +61,31 @@ public class OrderController {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
+        // 🔒 ROLE vs SELL_TO CHECK
+        if (role.equals("CUSTOMER") && !product.getSellTo().equalsIgnoreCase("customer")) {
+            return ResponseEntity.badRequest().body("Retail customers cannot buy wholesale products");
+        }
+
+        if (role.equals("DISTRIBUTOR") && !product.getSellTo().equalsIgnoreCase("distributor")) {
+            return ResponseEntity.badRequest().body("Distributors can only buy wholesale products");
+        }
+
         if (quantity > product.getQuantity()) {
-            return ResponseEntity.badRequest()
-                    .body("Not enough stock available");
+            return ResponseEntity.badRequest().body("Insufficient stock");
         }
 
         Order order = new Order();
         order.setProductId(product.getId());
         order.setProductName(product.getName());
         order.setFarmerId(product.getFarmerId());
-        order.setCustomerId(customer.getId());
-        order.setCustomerEmail(customer.getEmail());
+
+        order.setBuyerId(user.getId());
+        order.setBuyerRole(role);
+        order.setBuyerEmail(user.getEmail());
+
         order.setQuantity(quantity);
         order.setPrice(product.getPrice());
-        order.setTotalPrice(product.getPrice() * quantity);
-        order.setStatus("PENDING");
+        order.setTotalPrice(quantity * product.getPrice());
 
         return ResponseEntity.ok(orderService.createOrder(order));
     }

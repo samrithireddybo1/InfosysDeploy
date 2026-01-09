@@ -7,11 +7,19 @@ const Mycrops = () => {
   const [crops, setCrops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingCrop, setEditingCrop] = useState(null);
+
   const token = localStorage.getItem("token");
 
+  // ✅ FETCH MY CROPS (FIXED ENDPOINT + AUTH)
   const fetchMyCrops = async () => {
     try {
-      const res = await API.get("/api/products/my");
+      const res = await API.get("/api/products/my-crops", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      console.log("MY CROPS 👉", res.data);
       setCrops(res.data || []);
     } catch (err) {
       console.error("Error fetching crops", err);
@@ -20,17 +28,43 @@ const Mycrops = () => {
     }
   };
 
+  // ✅ DELETE CROP (FIXED AUTH)
   const handleDelete = async (id) => {
     if (!window.confirm("Remove this crop?")) return;
-    await API.delete(`/api/products/${id}`);
-    setCrops(crops.filter((c) => c.id !== id));
+
+    try {
+      await API.delete(`/api/products/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setCrops((prev) => prev.filter((c) => c.id !== id));
+    } catch (err) {
+      console.error("Delete failed", err);
+    }
   };
 
+  // ✅ UPDATE CROP (FIXED AUTH)
   const handleUpdate = async (e) => {
     e.preventDefault();
-    await API.put(`/api/products/${editingCrop.id}`, editingCrop);
-    setEditingCrop(null);
-    fetchMyCrops();
+
+    try {
+      await API.put(
+        `/api/products/${editingCrop.id}`,
+        editingCrop,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setEditingCrop(null);
+      fetchMyCrops();
+    } catch (err) {
+      console.error("Update failed", err);
+    }
   };
 
   useEffect(() => {
@@ -43,6 +77,12 @@ const Mycrops = () => {
         My Warehouse
       </h1>
 
+      {loading && <p>Loading...</p>}
+
+      {!loading && crops.length === 0 && (
+        <p className="text-gray-500">No crops added yet.</p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {crops.map((crop) => {
           const aiHistory = getAiHistoryForCrop(crop.name);
@@ -52,20 +92,37 @@ const Mycrops = () => {
               key={crop.id}
               className="bg-white dark:bg-gray-800 rounded-2xl shadow border overflow-hidden"
             >
-              <img
-                src={crop.imageUrls?.[0]}
-                alt=""
-                className="h-40 w-full object-cover"
-              />
+              {/* ✅ SAFE IMAGE RENDER */}
+              {crop.imageUrls?.length > 0 && (
+                <img
+                  src={crop.imageUrls[0]}
+                  alt={crop.name}
+                  className="h-40 w-full object-cover"
+                />
+              )}
+
               <div className="p-4">
                 <h3 className="font-bold dark:text-white">
                   {crop.name}
                 </h3>
+
                 <p className="text-green-600 font-bold">
                   ₹{crop.price}/kg
                 </p>
+
                 <p className="text-xs text-gray-500">
                   Stock: {crop.quantity}kg
+                </p>
+
+                <p className="text-xs">
+                  Sell To: <b>{crop.sellTo}</b>
+                </p>
+
+                <p className="text-xs">
+                  AI Grade:{" "}
+                  <b className="text-green-600">
+                    {crop.qualityGrade || "B"}
+                  </b>
                 </p>
 
                 {/* 🤖 AI HISTORY */}
@@ -75,7 +132,8 @@ const Mycrops = () => {
                       🤖 Last AI Diagnosis
                     </p>
                     <p className="text-xs">
-                      {aiHistory.condition} ({aiHistory.confidence}%)
+                      {aiHistory.condition} (
+                      {aiHistory.confidence}%)
                     </p>
                   </div>
                 )}
@@ -87,6 +145,7 @@ const Mycrops = () => {
                   >
                     Edit
                   </button>
+
                   <button
                     onClick={() => handleDelete(crop.id)}
                     className="flex-1 bg-red-50 text-red-600 py-2 rounded-lg text-xs font-bold"
@@ -100,7 +159,7 @@ const Mycrops = () => {
         })}
       </div>
 
-      {/* Edit Modal */}
+      {/* ✏️ EDIT MODAL */}
       {editingCrop && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
           <form

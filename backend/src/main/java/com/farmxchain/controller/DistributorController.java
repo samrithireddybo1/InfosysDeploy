@@ -20,6 +20,6 @@ public class DistributorController {
     // ✅ GET WHOLESALE PRODUCTS ONLY
     @GetMapping("/products")
     public List<Product> getWholesaleProducts() {
-        return productRepository.findBySellType("WHOLESALE");
+        return productRepository.findBySellTo("WHOLESALE");
     }
 }

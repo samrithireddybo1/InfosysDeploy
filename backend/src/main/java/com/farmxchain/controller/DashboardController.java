@@ -1,44 +1,25 @@
 package com.farmxchain.controller;
 
-import com.farmxchain.model.User;
-import com.farmxchain.repository.UserRepository;
-import com.farmxchain.security.JwtUtil;
-import com.farmxchain.service.DashboardService;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import com.farmxchain.dto.AdminDashboardResponseDto;
+import com.farmxchain.service.DashboardService;
 
 @RestController
-@RequestMapping("/api/dashboard")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/admin/dashboard")
+@CrossOrigin
 public class DashboardController {
 
     private final DashboardService dashboardService;
-    private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
 
-    public DashboardController(DashboardService dashboardService,
-                               UserRepository userRepository,
-                               JwtUtil jwtUtil) {
+    public DashboardController(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
-        this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
     }
 
-    // ==============================
-    // 👨‍🌾 FARMER DASHBOARD STATS
-    // ==============================
-    @GetMapping("/farmer/stats")
-    public Map<String, Object> getFarmerStats(
-            @RequestHeader("Authorization") String authHeader
-    ) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtil.extractUsername(token);
-
-        User farmer = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Farmer not found"));
-
-        return dashboardService.getFarmerDashboardStats(farmer.getId());
+    @GetMapping("/overview")
+//    @PreAuthorize("hasRole('ADMIN')")
+    public AdminDashboardResponseDto getDashboardOverview() {
+        return dashboardService.getAdminDashboardStats();
     }
 }

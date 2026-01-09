@@ -16,7 +16,7 @@ public class JwtUtil {
     private static final String SECRET_KEY =
             "farmxchain_super_secret_key_which_is_very_secure_12345";
 
-    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24; // 24 hours
+    private static final long EXPIRATION_TIME = 1000 * 60 * 60 * 24*7; // 24 hours
 
     private final Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
 

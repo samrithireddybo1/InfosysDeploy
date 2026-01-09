@@ -1,9 +1,6 @@
 package com.farmxchain.security;
-
 import com.farmxchain.model.User;
-
 public class RoleValidator {
-
     public static void requireFarmer(User user) {
         if (!"FARMER".equalsIgnoreCase(user.getRole())) {
             throw new RuntimeException("Access denied: Farmer role required");

@@ -11,6 +11,8 @@ const Addcrop = () => {
   const [discount, setDiscount] = useState("");
   const [sellTo, setSellTo] = useState("customer");
   const [images, setImages] = useState([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const finalPrice =
     price && discount ? price - (price * discount) / 100 : price;
@@ -18,11 +20,13 @@ const Addcrop = () => {
   // ✅ SUBMIT HANDLER
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     const token = localStorage.getItem("token");
-
     if (!token) {
-      alert("❌ Login required");
+      setError("Login required");
+      setLoading(false);
       return;
     }
 
@@ -32,7 +36,7 @@ const Addcrop = () => {
     formData.append("harvestDate", harvestDate);
     formData.append("quantity", quantity);
     formData.append("price", price);
-    formData.append("discount", discount);
+    formData.append("discount", discount || 0);
     formData.append("sellTo", sellTo);
 
     for (let i = 0; i < images.length; i++) {
@@ -58,9 +62,18 @@ const Addcrop = () => {
       setDiscount("");
       setSellTo("customer");
       setImages([]);
-    } catch (error) {
-      console.error(error);
-      alert("❌ Failed to add crop");
+    } catch (err) {
+      console.error(err);
+
+      // 🔥 SAFE ERROR EXTRACTION (THIS FIXES THE CRASH)
+      const message =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        "Failed to add crop. Please check inputs.";
+
+      setError(message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -74,6 +87,13 @@ const Addcrop = () => {
         onSubmit={handleSubmit}
         className="bg-white rounded-xl shadow p-6 space-y-8"
       >
+        {/* ❌ Error Message */}
+        {error && (
+          <div className="bg-red-100 text-red-700 p-3 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
         {/* 🌾 Crop Details */}
         <div>
           <h2 className="text-lg font-semibold mb-4">🌾 Crop Details</h2>
@@ -190,6 +210,7 @@ const Addcrop = () => {
             multiple
             onChange={(e) => setImages(e.target.files)}
             className="border rounded-lg p-3 w-full"
+            required
           />
         </div>
 
@@ -197,9 +218,12 @@ const Addcrop = () => {
         <div className="flex justify-end">
           <button
             type="submit"
-            className="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700"
+            disabled={loading}
+            className={`px-8 py-3 rounded-lg text-white ${
+              loading ? "bg-gray-400" : "bg-green-600 hover:bg-green-700"
+            }`}
           >
-            Submit Crop
+            {loading ? "Submitting..." : "Submit Crop"}
           </button>
         </div>
       </form>

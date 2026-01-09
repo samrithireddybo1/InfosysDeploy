@@ -2,98 +2,46 @@ package com.farmxchain.controller;
 
 import com.farmxchain.model.Product;
 import com.farmxchain.model.User;
+import com.farmxchain.repository.ProductRepository;
 import com.farmxchain.repository.UserRepository;
 import com.farmxchain.security.JwtUtil;
 import com.farmxchain.service.ImageUploadService;
 import com.farmxchain.service.ProductService;
-import jakarta.annotation.PostConstruct;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:3000")
 public class ProductController {
 
     @Autowired
     private ProductService productService;
 
     @Autowired
-    private ImageUploadService imageUploadService;
+    private ProductRepository productRepository;
 
     @Autowired
-    private JwtUtil jwtUtil;
+    private ImageUploadService imageUploadService;
 
     @Autowired
     private UserRepository userRepository;
 
-    // ✅ GET: Logged-in farmer products
-//    @GetMapping("/my")
-//    public List<Product> getMyProducts(
-//            @RequestHeader( value="Authorization" , required=false) String authHeader
-//    ) {
-//        System.out.println("AUTH HEADER = " + authHeader);
-//
-//        if (!authHeader.startsWith("Bearer ")) {
-//            throw new RuntimeException("Invalid Authorization header");
-//        }
-//
-//        String token = authHeader.substring(7);
-//        System.out.println("TOKEN = " + token);
-//
-//        String email = jwtUtil.extractUsername(token);
-//        System.out.println("EMAIL = " + email);
-//
-//        User farmer = userRepository.findByEmail(email)
-//                .orElseThrow(() -> new RuntimeException("Farmer not found"));
-//
-//        return productService.getProductsByFarmer(farmer.getId());
-//    }
-    @GetMapping("/my")
-    public List<Product> getMyProducts() {
-        return productService.getAllProducts(); // TEMP
-    }
-    @GetMapping("/{id}")
-    public Product getProductById(@PathVariable Long id) {
-        return productService.getProductById(id);
-    }
-    
-    // ✅ POST: Add product (multiple images)
-    @PostConstruct
-    public void init() {
-    	System.out.println("✅ ProductController loaded");
-    }
- // ✅ Add these inside the ProductController class
+    @Autowired
+    private JwtUtil jwtUtil;
 
- // 1. DELETE: Remove a product
- @DeleteMapping("/{id}")
- public ResponseEntity<String> deleteProduct(@PathVariable Long id) {
-     productService.deleteProduct(id); // Ensure this method is in your ProductService
-     return ResponseEntity.ok("Product deleted successfully");
- }
-
- // 2. PUT: Update an existing product
- @PutMapping("/{id}")
- public ResponseEntity<Product> updateProduct(@PathVariable Long id, @RequestBody Product productDetails) {
-     Product existingProduct = productService.getProductById(id);
-     
-     // Update only the fields that can change
-     existingProduct.setName(productDetails.getName());
-     existingProduct.setPrice(productDetails.getPrice());
-     existingProduct.setQuantity(productDetails.getQuantity());
-     existingProduct.setType(productDetails.getType());
-     existingProduct.setDiscount(productDetails.getDiscount());
-     
-     return ResponseEntity.ok(productService.addProduct(existingProduct));
- }
+    // ==============================
+    // 🧺 FARMER: ADD PRODUCT
+    // ==============================
     @PostMapping("/add")
-    public ResponseEntity<Product> addProduct(
+    public ResponseEntity<?> addProduct(
             @RequestParam("images") MultipartFile[] images,
             @RequestParam("name") String name,
             @RequestParam("type") String type,
@@ -102,8 +50,9 @@ public class ProductController {
             @RequestParam("price") double price,
             @RequestParam("discount") double discount,
             @RequestParam("sellTo") String sellTo,
+            @RequestParam(value = "ai_quality", required = false) String aiQuality,
             @RequestHeader("Authorization") String authHeader
-    ) throws IOException {
+    ) throws Exception {
 
         String token = authHeader.replace("Bearer ", "");
         String email = jwtUtil.extractUsername(token);
@@ -111,20 +60,84 @@ public class ProductController {
         User farmer = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Farmer not found"));
 
-        List<String> imageUrls = imageUploadService.uploadMultiple(images);
-
-
         Product product = new Product();
         product.setName(name);
         product.setType(type);
-        product.setHarvestDate(harvestDate);
+        product.setHarvestDate(LocalDate.parse(harvestDate));
         product.setQuantity(quantity);
         product.setPrice(price);
         product.setDiscount(discount);
         product.setSellTo(sellTo);
+        product.setQualityGrade(
+                aiQuality != null && !aiQuality.isEmpty() ? aiQuality : "B"
+        );
+
+        List<String> imageUrls = imageUploadService.uploadMultiple(images);
         product.setImageUrls(imageUrls);
+
         product.setFarmerId(farmer.getId());
 
         return ResponseEntity.ok(productService.addProduct(product));
+    }
+
+    // ==============================
+    // 🌾 FARMER: MY CROPS
+    // ==============================
+    @GetMapping("/my-crops")
+    public List<Product> getMyCrops(
+            @RequestHeader("Authorization") String authHeader
+    ) {
+        String token = authHeader.replace("Bearer ", "");
+        String email = jwtUtil.extractUsername(token);
+
+        User farmer = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Farmer not found"));
+
+        return productRepository.findByFarmerId(farmer.getId());
+    }
+
+    // ==============================
+    // 🚚 DISTRIBUTOR: WHOLESALE MARKET
+    // ==============================
+    @GetMapping("/wholesale")
+    @PreAuthorize("hasRole('DISTRIBUTOR')")
+    public List<Product> getWholesaleProducts() {
+        return productRepository.findByQuantityGreaterThan(0);
+    }
+
+    // ==============================
+    // 🧑 CUSTOMER: RETAIL PRODUCTS
+    // ==============================
+    @GetMapping("/customer")
+    public List<Product> getCustomerProducts() {
+        return productRepository.findBySellTo("CUSTOMER");
+    }
+
+    // ==============================
+    // ✏ UPDATE PRODUCT
+    // ==============================
+    @PutMapping("/{id}")
+    public ResponseEntity<Product> updateProduct(
+            @PathVariable Long id,
+            @RequestBody Product productDetails
+    ) {
+        Product existingProduct = productService.getProductById(id);
+
+        existingProduct.setName(productDetails.getName());
+        existingProduct.setPrice(productDetails.getPrice());
+        existingProduct.setQuantity(productDetails.getQuantity());
+        existingProduct.setSellTo(productDetails.getSellTo());
+        existingProduct.setDiscount(productDetails.getDiscount());
+
+        return ResponseEntity.ok(productService.addProduct(existingProduct));
+    }
+
+    // ==============================
+    // ❌ DELETE PRODUCT
+    // ==============================
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteProduct(@PathVariable Long id) {
+        productService.deleteProduct(id);
+        return ResponseEntity.ok("Product deleted successfully");
     }
 }

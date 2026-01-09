@@ -1,7 +1,8 @@
 package com.farmxchain.model;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name = "products")
@@ -12,39 +13,72 @@ public class Product {
     private Long id;
 
     private String name;
-    private double price;
+
+    private String type; // Fruit / Vegetable / Pulses
+
+    @Column(name = "harvest_date")
+    private LocalDate harvestDate;
+
     private int quantity;
+    private double price;
+    private double discount;
 
-    // 🔥 CORE FIELDS
-    @Column(nullable = false)
-    private String sellType; // RETAIL | WHOLESALE
+    @Column(name = "sell_to")
+    private String sellTo; // customer / distributor
 
-    @Column(nullable = false)
-    private String qualityGrade; // A | B | C (from AI)
+    @Column(name = "quality_grade")
+    private String qualityGrade;
 
+    // ✅ CORRECT WAY TO STORE MULTIPLE IMAGES
+    @ElementCollection
+    @CollectionTable(
+        name = "product_images",
+        joinColumns = @JoinColumn(name = "product_id")
+    )
+    @Column(name = "image_url")
+    private List<String> imageUrls;
+
+    @Column(name = "farmer_id")
     private Long farmerId;
 
-    private LocalDateTime createdAt = LocalDateTime.now();
+    // ================= GETTERS & SETTERS =================
 
-    // getters & setters
     public Long getId() { return id; }
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+
+    public LocalDate getHarvestDate() { return harvestDate; }
+    public void setHarvestDate(LocalDate harvestDate) { this.harvestDate = harvestDate; }
 
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public String getSellType() { return sellType; }
-    public void setSellType(String sellType) { this.sellType = sellType; }
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
 
-    public String getQualityGrade() { return qualityGrade; }
-    public void setQualityGrade(String qualityGrade) { this.qualityGrade = qualityGrade; }
+    public double getDiscount() { return discount; }
+    public void setDiscount(double discount) { this.discount = discount; }
+
+    public String getSellTo() { return sellTo; }
+    public void setSellTo(String sellTo) { this.sellTo = sellTo; }
+    public String getQualityGrade() {
+        return qualityGrade;
+    }
+
+    public void setQualityGrade(String qualityGrade) {
+        this.qualityGrade = qualityGrade;
+    }
+
+
+    
+
+    public List<String> getImageUrls() { return imageUrls; }
+    public void setImageUrls(List<String> imageUrls) { this.imageUrls = imageUrls; }
 
     public Long getFarmerId() { return farmerId; }
     public void setFarmerId(Long farmerId) { this.farmerId = farmerId; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 }

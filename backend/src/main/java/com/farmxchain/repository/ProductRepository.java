@@ -16,7 +16,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 //	private final ProductRepository productRepository;
 	Optional<Product> findById(Long id);
 
-	List<Product> findBySellType(String sellType);
+	List<Product> findBySellTo(String sellType);
+	List<Product> findByQuantityGreaterThan(int quantity);
+
+	
+	
 
 }
 

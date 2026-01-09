@@ -21,8 +21,9 @@ const Sidebar = () => {
             key={item.name}
             to={item.path}
             className={({ isActive }) =>
-              `flex items-center gap-3 p-3 rounded-lg transition
-              ${isActive ? "bg-green-900" : "hover:bg-green-800"}`
+              `flex items-center gap-3 p-3 rounded-lg transition ${
+                isActive ? "bg-green-900" : "hover:bg-green-800"
+              }`
             }
           >
             <span className="text-lg">{item.icon}</span>

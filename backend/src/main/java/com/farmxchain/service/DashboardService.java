@@ -1,35 +1,41 @@
 package com.farmxchain.service;
 
-import com.farmxchain.repository.OrderRepository;
-import com.farmxchain.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.farmxchain.dto.AdminDashboardResponseDto;
+import com.farmxchain.repository.OrderRepository;
+import com.farmxchain.repository.ProductRepository;
+import com.farmxchain.repository.UserRepository;
 
 @Service
 public class DashboardService {
 
+    private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
 
-    public DashboardService(ProductRepository productRepository,
+    public DashboardService(UserRepository userRepository,
+                            ProductRepository productRepository,
                             OrderRepository orderRepository) {
+        this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
     }
 
-    public Map<String, Object> getFarmerDashboardStats(Long farmerId) {
+    public AdminDashboardResponseDto getAdminDashboardStats() {
 
-        long activeCrops = productRepository.countByFarmerId(farmerId);
-        long totalOrders = orderRepository.countByFarmerId(farmerId);
-        double totalSales = orderRepository.sumTotalSalesByFarmer(farmerId);
+        AdminDashboardResponseDto dto = new AdminDashboardResponseDto();
 
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("activeCrops", activeCrops);
-        stats.put("totalOrders", totalOrders);
-        stats.put("totalSales", totalSales);
+        dto.setTotalUsers(userRepository.count());
+        dto.setTotalFarmers(userRepository.countByRole("FARMER"));
+        dto.setTotalCustomers(userRepository.countByRole("CUSTOMER"));
+        dto.setTotalDistributors(userRepository.countByRole("DISTRIBUTOR"));
 
-        return stats;
+        dto.setTotalProducts(productRepository.count());
+        dto.setTotalOrders(orderRepository.count());
+        
+        dto.setTotalRevenue(orderRepository.getTotalRevenue());
+
+        return dto;
     }
 }

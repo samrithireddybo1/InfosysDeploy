@@ -1,21 +1,26 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
-const DistributorLayout = ({ children }) => {
+export default function DistributorLayout({ children }) {
   return (
     <div className="flex min-h-screen bg-gray-100">
-      <aside className="w-64 bg-green-700 text-white p-6">
-        <h2 className="text-2xl font-black mb-8">Distributor</h2>
+      
+      {/* Sidebar */}
+      <aside className="w-64 bg-slate-900 text-white p-4">
+        <h2 className="text-xl font-bold mb-6">FarmX Distributor</h2>
 
-        <nav className="space-y-4">
-          <Link to="/distributor/dashboard">📊 Dashboard</Link>
-          <Link to="/distributor/products">📦 Wholesale Market</Link>
-          <Link to="/distributor/orders">🚚 My Orders</Link>
+        <nav className="space-y-3">
+          <NavLink to="/distributor/dashboard" className="block hover:text-green-400">Dashboard</NavLink>
+          <NavLink to="/distributor/products" className="block hover:text-green-400">Products</NavLink>
+          <NavLink to="/distributor/orders" className="block hover:text-green-400">Orders</NavLink>
+          <NavLink to="/distributor/suppliers" className="block hover:text-green-400">Suppliers</NavLink>
+          <NavLink to="/distributor/insights" className="block hover:text-green-400">Insights</NavLink>
         </nav>
       </aside>
 
-      <main className="flex-1 p-8">{children}</main>
+      {/* Main */}
+      <main className="flex-1 p-6">
+        {children}
+      </main>
     </div>
   );
-};
-
-export default DistributorLayout;
+}
