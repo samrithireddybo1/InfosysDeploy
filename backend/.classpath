@@ -28,7 +28,6 @@
 	</classpathentry>
 	<classpathentry kind="src" path="src/test/java/com/farmxchain/farmxchain_auth"/>
 	<classpathentry excluding="farmxchain_auth/" kind="src" path="src/test/java/com/farmxchain"/>
-	<classpathentry excluding="farmxchain/farmxchain_auth/|farmxchain/" kind="src" path="src/test/java/com"/>
 	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER">
 		<attributes>
 			<attribute name="module" value="true"/>

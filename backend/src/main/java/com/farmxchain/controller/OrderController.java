@@ -41,7 +41,7 @@ public class OrderController {
     }
 
     // ==============================
-    // 🧑 CUSTOMER → PLACE ORDER
+    // 🧑 CUSTOMER / DISTRIBUTOR → PLACE ORDER
     // ==============================
     @PostMapping("/create")
     public ResponseEntity<?> createOrder(
@@ -52,7 +52,8 @@ public class OrderController {
         String role = user.getRole().toUpperCase();
 
         if (!role.equals("CUSTOMER") && !role.equals("DISTRIBUTOR")) {
-            return ResponseEntity.status(403).body("Only customers or distributors can place orders");
+            return ResponseEntity.status(403)
+                    .body("Only customers or distributors can place orders");
         }
 
         Long productId = Long.valueOf(payload.get("productId").toString());
@@ -63,15 +64,18 @@ public class OrderController {
 
         // 🔒 ROLE vs SELL_TO CHECK
         if (role.equals("CUSTOMER") && !product.getSellTo().equalsIgnoreCase("customer")) {
-            return ResponseEntity.badRequest().body("Retail customers cannot buy wholesale products");
+            return ResponseEntity.badRequest()
+                    .body("Retail customers cannot buy wholesale products");
         }
 
         if (role.equals("DISTRIBUTOR") && !product.getSellTo().equalsIgnoreCase("distributor")) {
-            return ResponseEntity.badRequest().body("Distributors can only buy wholesale products");
+            return ResponseEntity.badRequest()
+                    .body("Distributors can only buy wholesale products");
         }
 
         if (quantity > product.getQuantity()) {
-            return ResponseEntity.badRequest().body("Insufficient stock");
+            return ResponseEntity.badRequest()
+                    .body("Insufficient stock");
         }
 
         Order order = new Order();
@@ -79,9 +83,9 @@ public class OrderController {
         order.setProductName(product.getName());
         order.setFarmerId(product.getFarmerId());
 
-        order.setBuyerId(user.getId());
-        order.setBuyerRole(role);
-        order.setBuyerEmail(user.getEmail());
+        // ✅ FIXED (customer naming)
+        order.setCustomerId(user.getId());
+        order.setCustomerEmail(user.getEmail());
 
         order.setQuantity(quantity);
         order.setPrice(product.getPrice());
@@ -156,13 +160,11 @@ public class OrderController {
         Order order = orderService.getOrderById(id);
 
         if (!order.getCustomerId().equals(customer.getId())) {
-            return ResponseEntity.status(403)
-                    .body("Not allowed");
+            return ResponseEntity.status(403).body("Not allowed");
         }
 
         if (!order.getStatus().equals("PENDING")) {
-            return ResponseEntity.badRequest()
-                    .body("Order cannot be cancelled");
+            return ResponseEntity.badRequest().body("Order cannot be cancelled");
         }
 
         order.setStatus("CANCELLED");
