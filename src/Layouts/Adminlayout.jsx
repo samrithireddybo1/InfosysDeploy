@@ -5,7 +5,7 @@ export default function AdminLayout() {
     <div className="flex min-h-screen bg-gray-100">
       
       {/* Sidebar */}
-      <aside className="w-64 bg-green-900 text-white hidden md:block">
+      <aside className="w-64 bg-green-900 text-white hidden md:block">npm start
         <div className="p-6 text-xl font-bold border-b border-green-700">
           🌱 FarmXChain
         </div>
